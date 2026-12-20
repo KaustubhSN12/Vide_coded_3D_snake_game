@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tbonesaap — 3D Snake &amp; Ladder</title>
+  <link rel="icon" type="image/jpeg" href="./assets/face.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container" aria-label="Tbonesaap 3D game board"></div>
+
+  <!-- In-Game HUD -->
+  <div id="hud" class="hud hidden">
+    <!-- Top Left: Brand + Turn Indicator -->
+    <header class="hud-top-left">
+      <div class="brand-chip">
+        <img class="brand-avatar" src="./assets/face.jpg" alt="Tbonesaap logo" />
+        <span class="brand-name">Tbonesaap</span>
+      </div>
+      <div id="turn-banner" class="turn-banner">
+        <span id="turn-swatch" class="swatch"></span>
+        <span id="turn-text">Player 1's Turn</span>
+      </div>
+    </header>
+
+    <!-- Top Right: Controls -->
+    <div class="hud-top-right">
+      <button id="btn-cam" class="icon-btn" title="Switch Camera View" aria-label="Switch Camera View">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+          <circle cx="12" cy="13" r="4"/>
+        </svg>
+        <span id="cam-label" class="btn-tag">3D</span>
+      </button>
+      <button id="btn-sound" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">
+        <svg id="icon-sound-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+        </svg>
+        <svg id="icon-sound-off" class="hidden" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+          <line x1="23" y1="9" x2="17" y2="15"/>
+          <line x1="17" y1="9" x2="23" y2="15"/>
+        </svg>
+      </button>
+      <button id="btn-legend" class="icon-btn" title="Board Map" aria-label="Board Map">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/>
+          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+          <line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+      </button>
+      <button id="btn-menu" class="icon-btn" title="Menu / Restart" aria-label="Menu or Restart">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="1 4 1 10 7 10"/>
+          <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Left Rail: Player Scorecards -->
+    <aside id="player-list" class="player-list" aria-label="Players"></aside>
+
+    <!-- Bottom Center: Dice Roll Control -->
+    <div class="hud-bottom">
+      <div id="last-roll-badge" class="last-roll-badge" aria-live="polite">
+        <span id="dice-face-mini" class="dice-mini">?</span>
+        <span id="roll-status-text">Ready to roll!</span>
+      </div>
+      <button id="btn-roll" class="roll-btn">
+        <span class="roll-btn-icon" aria-hidden="true">🎲</span>
+        <span class="roll-btn-label">ROLL DICE</span>
+        <span class="roll-btn-hint">Space</span>
+      </button>
+    </div>
+
+    <!-- Event Toast -->
+    <div id="toast" class="toast hidden" role="status" aria-live="assertive"></div>
+
+    <!-- Legend Drawer -->
+    <div id="legend-panel" class="legend-panel hidden" aria-label="Snakes and Ladders Map">
+      <div class="legend-header">
+        <h3>Board Guide</h3>
+        <button id="btn-close-legend" class="legend-close" aria-label="Close">×</button>
+      </div>
+      <div class="legend-cols">
+        <div>
+          <h4 class="legend-title ladder">Ladders ↑</h4>
+          <ul id="legend-ladders" class="legend-list"></ul>
+        </div>
+        <div>
+          <h4 class="legend-title snake">Snakes ↓</h4>
+          <ul id="legend-snakes" class="legend-list"></ul>
+        </div>
+      </div>
+      <p class="legend-tip">Drag to orbit • Scroll to zoom • Click the 3D die or press <strong>Space</strong> to roll • Rolling a <strong>6</strong> grants a bonus turn!</p>
+    </div>
+  </div>
+
+  <!-- Start / Setup Overlay -->
+  <section id="start-overlay" class="overlay">
+    <div class="start-card">
+      <div class="logo-wrap">
+        <div class="logo-face-ring">
+          <img class="logo-face" src="./assets/face.jpg" alt="Tbonesaap logo" />
+        </div>
+        <div class="logo-pill">3D SNAKE &amp; LADDER</div>
+        <h1 class="game-title">Tbonesaap</h1>
+      </div>
+
+      <div class="setup-group">
+        <label class="setup-label">Players</label>
+        <div class="chip-row" id="count-chips">
+          <button class="chip active" data-count="2">2 Players</button>
+          <button class="chip" data-count="3">3 Players</button>
+          <button class="chip" data-count="4">4 Players</button>
+        </div>
+      </div>
+
+      <div class="setup-group">
+        <label class="setup-label">Mode</label>
+        <div class="chip-row" id="mode-chips">
+          <button class="chip active" data-mode="ai">vs AI Bots</button>
+          <button class="chip" data-mode="pvp">Pass &amp; Play</button>
+        </div>
+      </div>
+
+      <div class="setup-group">
+        <label class="setup-label">Lineup</label>
+        <div id="setup-players" class="setup-players"></div>
+      </div>
+
+      <button id="btn-play" class="play-btn">
+        <span>PLAY TBONESAAP</span>
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+          <polygon points="6 4 20 12 6 20 6 4"/>
+        </svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- Victory Overlay -->
+  <section id="victory-overlay" class="overlay hidden">
+    <div class="victory-card">
+      <div class="victory-avatar-wrap">
+        <div class="trophy-icon" aria-hidden="true">👑</div>
+        <img class="victory-face" src="./assets/face.jpg" alt="Tbonesaap logo" />
+      </div>
+      <div class="victory-sub">VICTORY AT TILE 100!</div>
+      <h2 id="winner-name" class="winner-name">Player 1 Wins!</h2>
+      <div id="winner-stats" class="winner-stats"></div>
+      <div class="victory-actions">
+        <button id="btn-rematch" class="play-btn">Play Again</button>
+        <button id="btn-new-setup" class="secondary-btn">Change Players</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Error Fallback -->
+  <div id="error-banner" class="error-banner hidden">
+    <strong>Unable to load 3D engine.</strong>
+    <span id="error-text">Please check your internet connection and reload the page.</span>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
