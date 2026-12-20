@@ -4,7 +4,7 @@ A static 3D Snake & Ladder web game built with Three.js, HTML, CSS, and Web Audi
 
 ## Quick Deploy Online
 
-- **Vercel Drop (fastest):** Go to [https://vercel.com]([https://app.netlify.com/drop]( https://tbonesaap.vercel.app/)) and drag-and-drop `tbonesaap-deploy.zip` (or the `tbonesaap` folder).
+- **Vercel Drop (fastest):** Go to [https://vercel.com]([Tbonesaap]( https://tbonesaap.vercel.app/)) and drag-and-drop `tbonesaap-deploy.zip` (or the `tbonesaap` folder).
 - **Cloudflare Pages:** Create a project → **Upload assets** → upload `tbonesaap-deploy.zip`.
 - **GitHub Pages:** Push these files to a repo root, then enable **Settings → Pages → Deploy from branch (`main` / `/root`)**.
 - **Vercel:** Run `vercel` or upload the folder in the Vercel dashboard (Framework Preset: **Other**).
